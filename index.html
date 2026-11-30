@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HMI Animation Frame Drop Analyzer</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+        }
+        textarea, button, pre {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        button {
+            margin-top: 10px;
+        }
+        pre {
+            background-color: #282c34;
+            padding: 10px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <h1>HMI Animation Frame Drop Analyzer</h1>
+    <textarea id="input" rows="10" cols="50">
+[0.0, 0.016, 0.032, 0.048, 0.064, 0.1, 0.116, 0.132, 0.148, 0.164, 0.18, 0.196, 0.212, 0.228, 0.244, 0.26]
+    </textarea>
+    <button id="run">Run</button>
+    <pre id="output"></pre>
+
+    <script>
+        function calculateFrameDelta(timestamps) {
+            return timestamps.slice(1).map((timestamp, index) => Math.round((timestamp - timestamps[index]) * 1000) / 1000);
+        }
+
+        function detectUIStutter(deltas, threshold = 0.05) {
+            return deltas.map(delta => delta > threshold);
+        }
+
+        function analyzeFrameDrop(framedrops) {
+            const analysis = {};
+            framedrops.forEach(drop => {
+                if (analysis[drop]) {
+                    analysis[drop]++;
+                } else {
+                    analysis[drop] = 1;
+                }
+            });
+            return analysis;
+        }
+
+        function runAnalysis() {
+            const input = document.getElementById('input').value;
+            const timestamps = JSON.parse(input);
+            const deltas = calculateFrameDelta(timestamps);
+            const stutter = detectUIStutter(deltas);
+            const framedrops = stutter.map(s => s ? 1 : 0);
+            const analysis = analyzeFrameDrop(framedrops);
+            document.getElementById('output').textContent = JSON.stringify({
+                deltas,
+                stutter,
+                framedrops,
+                analysis
+            }, null, 2);
+        }
+
+        document.getElementById('run').addEventListener('click', runAnalysis);
+        runAnalysis();
+    </script>
+</body>
+</html>
